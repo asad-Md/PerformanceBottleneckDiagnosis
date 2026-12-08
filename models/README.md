@@ -10,7 +10,7 @@ Binary classifier: does a `(pid, cpu)` row have high scheduling stall (`avg_stal
 
 | Version | Status | Contents | Notes |
 |---|---|---|---|
-| `v7_shap` | **live** | `feature_cols.json`, `label_thresholds.json` | v7.2 RF on 20 SHAP-selected features. **`model.pkl` missing**: re-run `notebooks/severity_classifier/champion_model_train_v7_2.ipynb` |
+| `v7_shap` | **live** | `model.pkl` (95 MB, joblib-compressed), `feature_cols.json`, `label_thresholds.json` | v7.2 RF on 20 SHAP-selected features (500 trees, depth 20) |
 | `v7` | archived | `model.pkl` (396 MB), features, thresholds | Full 33-feature RF; still served by the `dockerbuild` backend |
 | `v8_unsupervised` | experiment | features, thresholds | Unsupervised labelling experiment, not adopted |
 | `v6`, `v5` | archived | features, thresholds | Model files were never committed |

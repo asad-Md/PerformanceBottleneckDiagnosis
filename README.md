@@ -23,7 +23,7 @@ stress-test sessions ──► src/collection ──► data/ ──► src/trai
 | Realtime cost | ~106 ms per 5 s cycle on the test laptop ([benchmark](evaluations/runtime_benchmark/analysis/benchmark_report.md)) |
 | Training data | One laptop (Ryzen 7 7840HS, 16 GB), ~780k rows from stress-ng and ML workloads |
 
-> **Missing live artifacts.** `models/severity_classifier/v7_shap/model.pkl` and `models/attribution_mlp/v7_shap/feature_scaler.pkl` were never committed. Run the two v7.2 notebooks (see [Realtime pipeline](#realtime-pipeline)) or copy existing files into those folders before running the predictor.
+> **Missing live artifact.** `models/attribution_mlp/v7_shap/feature_scaler.pkl` was never committed. Run `notebooks/attribution/bottleneck_attrition_analysis_v2.ipynb` (see [Realtime pipeline](#realtime-pipeline)) or copy the file into that folder before running the predictor.
 
 Known limitations and the plan for the next phase are in [docs/AUDIT.md](docs/AUDIT.md) and [docs/PIPELINE_PLAN.md](docs/PIPELINE_PLAN.md).
 
@@ -81,7 +81,7 @@ sudo -E "$(which python)" -m src.realtime.predictor
 
 The predictor loads the live versions named in `models/registry.json`. Set `REALTIME_SEVERITY_VERSION=v7` (or any other registered version) to try a different model without editing code. Full details: [src/realtime/README.md](src/realtime/README.md). Runtime benchmark: [src/realtime/README_RUNTIME_BENCHMARK.md](src/realtime/README_RUNTIME_BENCHMARK.md).
 
-To recreate the missing live artifacts, run `notebooks/severity_classifier/champion_model_train_v7_2.ipynb` and then `notebooks/attribution/bottleneck_attrition_analysis_v2.ipynb`. Both find the repository root on their own and write straight into `models/` and `evaluations/`.
+To recreate the missing attribution scaler, run `notebooks/attribution/bottleneck_attrition_analysis_v2.ipynb`. It finds the repository root on its own and writes straight into `models/` and `evaluations/` (it overwrites the v7_shap MLP files with a fresh training run, so commit or compare the result deliberately).
 
 ## Collecting new data
 

@@ -41,7 +41,7 @@ Artifacts are resolved through `models/registry.json`: for each task the realtim
 | `severity_classifier` | `v7_shap` | `model.pkl`, `feature_cols.json`, `label_thresholds.json` |
 | `attribution_mlp` | `v7_shap` | `baseline_original_best.pt`, `feature_scaler.pkl`, `attribution_feature_cols.json`, `attribution_target_cols.json` |
 
-`models/severity_classifier/v7_shap/model.pkl` and `models/attribution_mlp/v7_shap/feature_scaler.pkl` were never committed (they used to be gitignored). Restore them by running `notebooks/severity_classifier/champion_model_train_v7_2.ipynb` and `notebooks/attribution/bottleneck_attrition_analysis_v2.ipynb`, or by copying existing copies into those folders. The notebooks now write straight into the registry folders. Realtime configuration fails explicitly when any required file is absent or incompatible.
+`models/attribution_mlp/v7_shap/feature_scaler.pkl` was never committed (it used to be gitignored). Restore it by running `notebooks/attribution/bottleneck_attrition_analysis_v2.ipynb`, or by copying an existing copy into that folder. The notebooks now write straight into the registry folders. Realtime configuration fails explicitly when any required file is absent or incompatible.
 
 Overrides, all optional:
 

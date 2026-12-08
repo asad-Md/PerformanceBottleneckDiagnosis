@@ -8,12 +8,12 @@ This audit was done before the reorganization. It records what was found, what t
 
 | Artifact | Before | Now |
 |---|---|---|
-| Severity RF (20 SHAP features) | `src/realtime/champion_model_v7_shap.pkl` (**not in git**) | `models/severity_classifier/v7_shap/model.pkl` (**still missing**) |
+| Severity RF (20 SHAP features) | `src/realtime/champion_model_v7_shap.pkl` (**not in git**) | `models/severity_classifier/v7_shap/model.pkl` (restored from the developer's copy, joblib-compressed 436 → 95 MB) |
 | Feature list / thresholds | `src/realtime/feature_cols_v7_shap.json`, `label_thresholds_v7_shap.json` | `models/severity_classifier/v7_shap/` |
 | Attribution MLP | `src/attributionAnalysis/pipeline_comparison_artifacts/baseline_original_best.pt` | `models/attribution_mlp/v7_shap/` |
 | Attribution scaler | `.../feature_scaler.pkl` (**not in git on main**) | `models/attribution_mlp/v7_shap/feature_scaler.pkl` (**still missing**) |
 
-The v7.2 model and scaler were never committed, because `*.pkl` was gitignored, and they are also absent from the main developer clone. A fresh clone of `main` therefore cannot run the predictor. The `dockerbuild` branch has *a* `feature_scaler.pkl`, but it belongs to the 33-feature attribution MLP on that branch, not the 20-feature one on main. Re-running the two v7.2 notebooks recreates both files.
+The v7.2 model and scaler were never committed, because `*.pkl` was gitignored. The model has since been supplied and added; the scaler is still missing, so a fresh clone cannot run attribution yet. The `dockerbuild` branch has *a* `feature_scaler.pkl`, but it belongs to the 33-feature attribution MLP on that branch, not the 20-feature one on main. Re-running `bottleneck_attrition_analysis_v2.ipynb` recreates the scaler.
 
 Paths are now resolved through `models/registry.json` (`src/realtime/config.py`). Environment variable overrides still work, and the realtime unit tests pass (22/22).
 
