@@ -1,5 +1,7 @@
 # Performance Bottleneck Diagnosis
 
+> **Branch `fixed-20`: 20-feature model line.** The realtime pipeline uses `severity_classifier/v7_shap` + `attribution_mlp/v7_shap`. The dashboard backend still serves the 33-feature pair, because its live-reader attribution contract is built for the 33 raw metrics. Everything else matches `fixed`.
+
 AI-assisted, per-process performance bottleneck diagnosis for multicore Linux systems.
 
 An eBPF collector counts scheduler, memory, syscall and lock events per `(pid, cpu)` inside the kernel. A userspace pipeline turns those counters into features. Two models then run on every polling window:
