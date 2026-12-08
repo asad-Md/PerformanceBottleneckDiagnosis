@@ -1,0 +1,15 @@
+# Realtime pipeline, training and notebooks (Python 3.11+)
+numpy
+pandas
+scikit-learn
+joblib
+torch
+matplotlib
+# notebooks only
+jupyter
+seaborn
+scipy
+shap
+xgboost
+lightgbm
+imbalanced-learn

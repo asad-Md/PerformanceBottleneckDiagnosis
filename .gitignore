@@ -1,27 +1,23 @@
-# ==================================================
-# Virtual environments
-# ==================================================
-**/tf_gpu_env/
-**/venv/
-**/.venv/
-.venv/
-venv/
-env/
+# One .gitignore for the whole repository. Do not add per-folder .gitignore files;
+# add a section here instead.
 
 # ==================================================
-# Local tools installed by Codex
-# ==================================================
-.tools/
-
-# ==================================================
-# Python cache and compiled files
+# Python
 # ==================================================
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
 *.so
 .python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Virtual environments
+venv/
+.venv/
+env/
+**/tf_gpu_env/
 
 # ==================================================
 # Jupyter
@@ -31,75 +27,77 @@ __pycache__/
 *.nbconvert.ipynb
 
 # ==================================================
-# IDEs and editors
+# Model artifacts
+# Models are versioned under models/<task>/<version>/ and stored in Git LFS
+# (see .gitattributes). A model file anywhere else is treated as scratch output.
+# ==================================================
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.onnx
+*.h5
+*.keras
+*.safetensors
+!models/**
+!archive/**
+
+# ==================================================
+# Data
+# ==================================================
+# Downloaded datasets used by the ML stress workloads (ml_stress.py)
+**/data/cifar-100-python/
+**/hf_cache/
+# Large derived tables that notebooks regenerate
+data/derived/attribution_dataset.csv
+# Retraining scratch space (see src/training/README.md)
+runs/
+
+# ==================================================
+# eBPF / C / Rust build output
+# ==================================================
+**/.output/
+**/target/
+*.o
+!*.bpf.o
+*.skel.h
+
+# ==================================================
+# Node / frontend
+# ==================================================
+**/node_modules/
+**/dist/
+**/.vite/
+**/*.tsbuildinfo
+**/coverage/
+**/npm-debug.log*
+**/yarn-debug.log*
+**/yarn-error.log*
+
+# Environment files (keep the example)
+**/.env
+**/.env.*
+!**/.env.example
+
+# ==================================================
+# Deployment bundles (built by the dockerbuild branch)
+# ==================================================
+deployment/*.tar
+
+# ==================================================
+# Editors, OS, logs
 # ==================================================
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# ==================================================
-# Test folders
-# ==================================================
-**/testers/**
-src/approach3/testers/
-
-# ==================================================
-# OS files
-# ==================================================
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# ==================================================
-# Logs
-# ==================================================
 *.log
 
-# ==================================================
-# Optional model artifacts
-# ==================================================
-*.joblib
-*.h5
-*.keras
-*.pth
-*.onnx
+# Local tools
+.tools/
 
-# ==================================================
-# Keep important reproducibility artifacts
-# (DO NOT IGNORE THESE)
-# ==================================================
-!src/ml/artifacts/feature_cols.json
-!src/ml/artifacts/cleaning_report.json
-!src/ml/IMPLEMENTATION_CHECKLIST.md
-!src/ml/REFACTOR_SUMMARY.md
-
-
-**/data/cifar-100-python/
-
-# ==================================================
-# Node / Frontend
-# ==================================================
-**/node_modules/
-**/dist/
-**/.vite/
-
-# TypeScript build info
-**/*.tsbuildinfo
-
-# Frontend environment files
-**/.env
-**/.env.*
-!**/.env.example
-
-# npm debug logs
-**/npm-debug.log*
-**/yarn-debug.log*
-**/yarn-error.log*
-
-# Test / coverage output
-**/coverage/src/approach3/champion_model_v5.pkl
-*.pkl
-
-#reproducible artifacts
-src/attributionAnalysis/attribution_dataset.csv
+# Throwaway test folders
+**/testers/

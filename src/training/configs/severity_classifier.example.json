@@ -1,0 +1,28 @@
+{
+  "task": "severity_classifier",
+  "notes": "Example: reproduces the v7.2 recipe (20 SHAP features, same RF params) on the legacy laptop data plus any new runs under data/raw. Copy this file and change it for a real retrain.",
+  "data": {
+    "raw_runs": ["data/raw/*/*"],
+    "legacy_csvs": [
+      "data/legacy/laptop_omen16/perf_metrics1.csv",
+      "data/legacy/laptop_omen16/perf_metrics2.csv"
+    ],
+    "legacy_host_id": "laptop_omen16"
+  },
+  "label": {"high_threshold_ns": 1500000},
+  "features": [
+    "runtime_per_switch", "cpu_migrations", "involuntary_ratio", "ctx_switches",
+    "voluntary_switches", "voluntary_ratio", "log_total_runtime_ns", "minor_faults",
+    "involuntary_switches", "mutex_contentions", "rwsem_read_contentions", "avg_mutex_wait_ns",
+    "syscall_count", "lock_pressure", "kfree_count", "alloc_pressure", "read_write_ratio",
+    "log_max_syscall_latency_ns", "log_avg_syscall_latency_ns", "major_faults"
+  ],
+  "model": {
+    "type": "random_forest",
+    "params": {
+      "n_estimators": 500, "max_depth": 20, "max_features": "sqrt",
+      "min_samples_leaf": 1, "n_jobs": 4, "random_state": 42
+    }
+  },
+  "evaluation": {"n_splits": 5, "decision_threshold": "tune"}
+}

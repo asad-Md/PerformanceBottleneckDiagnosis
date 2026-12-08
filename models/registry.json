@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "description": "Model registry. 'live' is the version the realtime pipeline loads by default. Never edit or overwrite a registered version's files; train a new version instead (see src/training).",
+  "tasks": {
+    "severity_classifier": {
+      "live": "v7_shap",
+      "files": {
+        "model": "model.pkl",
+        "feature_cols": "feature_cols.json",
+        "label_thresholds": "label_thresholds.json"
+      },
+      "versions": {
+        "pre_v5": {
+          "status": "archived",
+          "summary": "Early RF/XGBoost classifiers from the first approach3 notebooks (April 2026).",
+          "files": {
+            "model": "rf_bottleneck_classifier.pkl",
+            "feature_cols": "feature_cols.json"
+          }
+        },
+        "v5": {
+          "status": "archived",
+          "summary": "Metadata only; model file was never committed.",
+          "model_present": false
+        },
+        "v6": {
+          "status": "archived",
+          "summary": "Metadata only; model file was never committed.",
+          "model_present": false
+        },
+        "v7": {
+          "status": "archived",
+          "summary": "Full 33-feature RandomForest champion (bottleneck_diagnosis_v7 / champion_model_train_v7). 396 MB. Still served by the dockerbuild branch's dashboard backend.",
+          "notebook": "notebooks/severity_classifier/champion_model_train_v7.ipynb",
+          "n_features": 33
+        },
+        "v7_shap": {
+          "status": "live",
+          "summary": "v7.2: RandomForest retrained on the 20 SHAP-selected features. Used by src/realtime.",
+          "notebook": "notebooks/severity_classifier/champion_model_train_v7_2.ipynb",
+          "n_features": 20,
+          "note": "model.pkl is the original v7.2 champion re-saved with joblib compress=3 (436 MB -> 95 MB, identical predictions; sklearn 1.9.1)."
+        },
+        "v8_unsupervised": {
+          "status": "experiment",
+          "summary": "Unsupervised labelling experiment; not adopted. Metadata only.",
+          "model_present": false
+        }
+      }
+    },
+    "attribution_mlp": {
+      "live": "v7_shap",
+      "files": {
+        "model": "baseline_original_best.pt",
+        "scaler": "feature_scaler.pkl",
+        "feature_cols": "attribution_feature_cols.json",
+        "target_cols": "attribution_target_cols.json"
+      },
+      "versions": {
+        "v7_shap": {
+          "status": "live",
+          "summary": "Multi-label cause attribution MLP on the same 20 features as severity_classifier/v7_shap. Baseline variant selected; focal/MLSMOTE variants kept for comparison.",
+          "notebook": "notebooks/attribution/bottleneck_attrition_analysis_v2.ipynb",
+          "n_features": 20,
+          "scaler_present": false,
+          "note": "feature_scaler.pkl was never committed on main. Re-run the notebook to restore it."
+        }
+      }
+    }
+  }
+}

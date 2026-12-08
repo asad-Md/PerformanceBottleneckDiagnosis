@@ -1,0 +1,30 @@
+# Balanced stress-test campaign, v1.
+# Columns (tab-separated): label  causes  intensity  duration_s  command
+#   causes     comma list from CPU,Memory,Cache,IO,Lock,ContextSwitch, or "none" for normal load.
+#              These become the attribution targets, so the manual mapping in
+#              data/labels/ is no longer needed for runs collected with this file.
+#   intensity  low | medium | high (free text, recorded in the manifest)
+#   command    run with bash -c. Placeholders: {NPROC} = online CPUs, {NPROC2} = 2x, {NPROC4} = 4x.
+#              Scale with {NPROC} instead of fixed worker counts so the same scenario
+#              stresses a 4-core VM and a 16-thread laptop by a similar relative amount.
+# Keep the number of sessions per cause roughly equal; the legacy dataset is CPU-heavy.
+idle	none	low	600	sleep 600
+desktop_light	none	low	600	stress-ng --cpu 1 --cpu-load 15 --timeout 600s
+cpu_medium	CPU	medium	600	stress-ng --cpu {NPROC} --cpu-load 60 --timeout 600s
+cpu_saturated	CPU	high	600	stress-ng --cpu {NPROC2} --timeout 600s
+mem_pressure	Memory	medium	600	stress-ng --vm {NPROC} --vm-bytes 60% --timeout 600s
+mem_reclaim	Memory	high	600	stress-ng --vm {NPROC} --vm-bytes 90% --vm-keep --timeout 600s
+mem_pagefault_storm	Memory	high	600	stress-ng --fault {NPROC} --timeout 600s
+cache_thrash	Cache,Memory	medium	600	stress-ng --cache {NPROC} --timeout 600s
+cache_stream	Cache,Memory	high	600	stress-ng --stream {NPROC} --timeout 600s
+io_sync	IO	medium	600	stress-ng --hdd 2 --hdd-bytes 1G --timeout 600s
+io_saturated	IO	high	600	stress-ng --iomix {NPROC} --hdd 4 --hdd-bytes 2G --timeout 600s
+lock_mutex	Lock	medium	600	stress-ng --mutex {NPROC} --timeout 600s
+lock_futex_heavy	Lock	high	600	stress-ng --mutex {NPROC2} --futex {NPROC2} --timeout 600s
+lock_rwsem	Lock	medium	600	stress-ng --flock {NPROC} --timeout 600s
+ctxsw_pipe	ContextSwitch	medium	600	stress-ng --switch {NPROC} --timeout 600s
+ctxsw_flood	ContextSwitch	high	600	stress-ng --context {NPROC2} --yield {NPROC2} --timeout 600s
+cpu_mem_mix	CPU,Memory	high	600	stress-ng --cpu {NPROC} --vm {NPROC} --vm-bytes 70% --timeout 600s
+cpu_lock_mix	CPU,Lock	high	600	stress-ng --cpu {NPROC} --mutex {NPROC2} --timeout 600s
+io_mem_mix	IO,Memory	high	600	stress-ng --hdd 2 --vm {NPROC} --vm-bytes 60% --timeout 600s
+ml_training_cpu	CPU,Memory,Cache	high	900	python3 workloads/ml_stress.py --mode cnn --batch-size 64 --workers 2

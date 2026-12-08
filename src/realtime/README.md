@@ -34,7 +34,20 @@ Stop the predictor before starting a new pinner session. The normal predictor sh
 
 ## Model artifacts
 
-Run `src/approach3/champion_model_train_v7_2.ipynb` to write `champion_model_v7_shap.pkl`, `feature_cols_v7_shap.json`, and `label_thresholds_v7_shap.json` into `src/realtime/`. Run `src/attributionAnalysis/bottleneck_attrition_analysis_v2.ipynb` to write `baseline_original_best.pt`, `feature_scaler.pkl`, and the matching feature/target lists into `src/attributionAnalysis/pipeline_comparison_artifacts/`. Realtime configuration defaults to these artifacts and fails explicitly when any required file is absent or incompatible.
+Artifacts are resolved through `models/registry.json`: for each task the realtime pipeline loads the version marked `live` from `models/<task>/<version>/`.
+
+| Task | Live version | Files |
+|---|---|---|
+| `severity_classifier` | `v7_shap` | `model.pkl`, `feature_cols.json`, `label_thresholds.json` |
+| `attribution_mlp` | `v7_shap` | `baseline_original_best.pt`, `feature_scaler.pkl`, `attribution_feature_cols.json`, `attribution_target_cols.json` |
+
+`models/attribution_mlp/v7_shap/feature_scaler.pkl` was never committed (it used to be gitignored). Restore it by running `notebooks/attribution/bottleneck_attrition_analysis_v2.ipynb`, or by copying an existing copy into that folder. The notebooks now write straight into the registry folders. Realtime configuration fails explicitly when any required file is absent or incompatible.
+
+Overrides, all optional:
+
+- `REALTIME_SEVERITY_VERSION` / `REALTIME_ATTRIBUTION_VERSION` load another registered version (for example `REALTIME_SEVERITY_VERSION=v7` for the full 33-feature model).
+- `REALTIME_MODEL_PATH`, `REALTIME_FEATURE_COLS_PATH`, `REALTIME_LABEL_THRESHOLDS_PATH`, `REALTIME_ATTRIBUTION_MODEL_PATH`, `REALTIME_ATTRIBUTION_SCALER_PATH`, `REALTIME_ATTRIBUTION_FEATURE_COLS_PATH`, `REALTIME_ATTRIBUTION_TARGET_COLS_PATH` point at individual files.
+- `REALTIME_MODEL_REGISTRY` uses a different registry file.
 
 The realtime reader applies the saved binary decision threshold and rejects any feature-list/model-order mismatch. The attribution network is trained on the same 20 model inputs and the six existing cause labels.
 
