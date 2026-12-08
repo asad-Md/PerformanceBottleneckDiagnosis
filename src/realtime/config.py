@@ -1,8 +1,45 @@
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_REGISTRY_PATH = REPO_ROOT / "models" / "registry.json"
+
+
+def load_registry(path: str | Path | None = None) -> dict[str, Any]:
+    """Load models/registry.json (or the file named by REALTIME_MODEL_REGISTRY)."""
+    registry_path = Path(path or os.getenv("REALTIME_MODEL_REGISTRY") or DEFAULT_REGISTRY_PATH)
+    try:
+        return json.loads(registry_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"Could not read model registry {registry_path}: {exc}") from exc
+
+
+def resolve_artifacts(
+    task: str, version: str | None = None, registry: dict[str, Any] | None = None
+) -> dict[str, str]:
+    """Return absolute artifact paths for ``task`` at ``version`` (default: the live version).
+
+    Paths are resolved as ``models/<task>/<version>/<file>``. A version entry may override
+    the task-level file names through its own ``files`` mapping.
+    """
+    registry = registry if registry is not None else load_registry()
+    try:
+        task_entry = registry["tasks"][task]
+    except KeyError as exc:
+        raise RuntimeError(f"Model registry has no task {task!r}") from exc
+    version = version or task_entry["live"]
+    version_entry = task_entry.get("versions", {}).get(version)
+    if version_entry is None:
+        raise RuntimeError(f"Model registry has no version {version!r} for task {task!r}")
+    files = {**task_entry.get("files", {}), **version_entry.get("files", {})}
+    version_dir = REPO_ROOT / "models" / task / version
+    return {name: str(version_dir / filename) for name, filename in files.items()}
 
 
 @dataclass
@@ -27,7 +64,6 @@ class RealtimeConfig:
 
 def load_config() -> RealtimeConfig:
     cfg = RealtimeConfig()
-    root = Path(__file__).resolve().parent.parent
     local_dir = Path(__file__).resolve().parent
 
     cfg.polling_interval_s = float(os.getenv("REALTIME_POLLING_INTERVAL_S", "5.0"))
@@ -41,36 +77,24 @@ def load_config() -> RealtimeConfig:
     cfg.syscall_map_path = os.getenv("REALTIME_SYSCALL_MAP", f"{cfg.pin_base}/syscall_map")
     cfg.lock_map_path = os.getenv("REALTIME_LOCK_MAP", f"{cfg.pin_base}/lock_map")
 
-    cfg.model_path = os.getenv(
-        "REALTIME_MODEL_PATH",
-        str(local_dir / "champion_model_v7_shap.pkl"),
-    )
-    cfg.scaler_path = os.getenv("REALTIME_SCALER_PATH", "")
-    cfg.feature_cols_path = os.getenv(
-        "REALTIME_FEATURE_COLS_PATH",
-        str(local_dir / "feature_cols_v7_shap.json"),
-    )
+    severity = resolve_artifacts("severity_classifier", os.getenv("REALTIME_SEVERITY_VERSION"))
+    cfg.model_path = os.getenv("REALTIME_MODEL_PATH", severity["model"])
+    cfg.scaler_path = os.getenv("REALTIME_SCALER_PATH", severity.get("scaler", ""))
+    cfg.feature_cols_path = os.getenv("REALTIME_FEATURE_COLS_PATH", severity["feature_cols"])
     cfg.label_thresholds_path = os.getenv(
-        "REALTIME_LABEL_THRESHOLDS_PATH",
-        str(local_dir / "label_thresholds_v7_shap.json"),
+        "REALTIME_LABEL_THRESHOLDS_PATH", severity["label_thresholds"]
     )
 
-    attribution_dir = root / "attributionAnalysis" / "pipeline_comparison_artifacts"
-    cfg.attribution_model_path = os.getenv(
-        "REALTIME_ATTRIBUTION_MODEL_PATH",
-        str(attribution_dir / "baseline_original_best.pt"),
-    )
+    attribution = resolve_artifacts("attribution_mlp", os.getenv("REALTIME_ATTRIBUTION_VERSION"))
+    cfg.attribution_model_path = os.getenv("REALTIME_ATTRIBUTION_MODEL_PATH", attribution["model"])
     cfg.attribution_scaler_path = os.getenv(
-        "REALTIME_ATTRIBUTION_SCALER_PATH",
-        str(attribution_dir / "feature_scaler.pkl"),
+        "REALTIME_ATTRIBUTION_SCALER_PATH", attribution["scaler"]
     )
     cfg.attribution_feature_cols_path = os.getenv(
-        "REALTIME_ATTRIBUTION_FEATURE_COLS_PATH",
-        str(attribution_dir / "attribution_feature_cols.json"),
+        "REALTIME_ATTRIBUTION_FEATURE_COLS_PATH", attribution["feature_cols"]
     )
     cfg.attribution_target_cols_path = os.getenv(
-        "REALTIME_ATTRIBUTION_TARGET_COLS_PATH",
-        str(attribution_dir / "attribution_target_cols.json"),
+        "REALTIME_ATTRIBUTION_TARGET_COLS_PATH", attribution["target_cols"]
     )
 
     return cfg

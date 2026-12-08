@@ -27,7 +27,7 @@ except ImportError:  # pragma: no cover - direct-script fallback
     from realtime.predictor import Predictor
 
 
-RESULTS_DIR = Path(__file__).resolve().parent / "runtime_benchmark_results"
+RESULTS_DIR = Path(__file__).resolve().parents[2] / "evaluations" / "runtime_benchmark"
 CYCLE_FIELDS = [
     "run_id",
     "comparison_id",

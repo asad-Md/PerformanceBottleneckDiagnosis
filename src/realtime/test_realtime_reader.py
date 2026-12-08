@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import subprocess
 import unittest
+import json
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -129,11 +130,28 @@ class ShapFeaturePipelineTests(unittest.TestCase):
     def test_config_defaults_to_the_shap_retrained_artifacts(self) -> None:
         config = load_config()
 
-        self.assertEqual(Path(config.model_path).name, "champion_model_v7_shap.pkl")
-        self.assertEqual(Path(config.feature_cols_path).name, "feature_cols_v7_shap.json")
-        self.assertEqual(Path(config.label_thresholds_path).name, "label_thresholds_v7_shap.json")
+        severity_dir = Path(config.model_path).parent
+        self.assertEqual(severity_dir.parts[-3:], ("models", "severity_classifier", "v7_shap"))
+        self.assertEqual(Path(config.model_path).name, "model.pkl")
+        self.assertEqual(Path(config.feature_cols_path), severity_dir / "feature_cols.json")
+        self.assertEqual(Path(config.label_thresholds_path), severity_dir / "label_thresholds.json")
         self.assertEqual(Path(config.bpf_object_path).name, "realtime_monitor.bpf.o")
+        attribution_dir = Path(config.attribution_model_path).parent
+        self.assertEqual(attribution_dir.parts[-3:], ("models", "attribution_mlp", "v7_shap"))
         self.assertEqual(Path(config.attribution_model_path).name, "baseline_original_best.pt")
+        self.assertEqual(Path(config.attribution_scaler_path).name, "feature_scaler.pkl")
+
+    def test_live_feature_lists_match_between_classifier_and_attribution(self) -> None:
+        config = load_config()
+        classifier = json.loads(Path(config.feature_cols_path).read_text(encoding="utf-8"))
+        attribution = json.loads(Path(config.attribution_feature_cols_path).read_text(encoding="utf-8"))
+        self.assertEqual(len(classifier), 20)
+        self.assertEqual(sorted(classifier), sorted(attribution))
+
+    def test_registry_version_override(self) -> None:
+        with patch.dict("os.environ", {"REALTIME_SEVERITY_VERSION": "v7"}):
+            config = load_config()
+        self.assertEqual(Path(config.model_path).parent.name, "v7")
 
     def test_engineering_produces_the_selected_classifier_features(self) -> None:
         rows = pd.DataFrame([{

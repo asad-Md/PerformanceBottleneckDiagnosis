@@ -1,0 +1,5 @@
+# Why archived: approach 2, the first snapshot collector
+
+- **Idea.** `pinner.c` loads `perf_monitor.bpf.o` and pins its maps. `reader.c` dumps the totals once after a stress session. Each row is labelled with the session type (`cpu_bound`, `memory_bound`, `normal_idle`, ...) and classified with a RandomForest (`ml_classifier.ipynb`). The original `README.md` here describes the workflow.
+- **What went wrong.** Most background processes produced too little activity to be useful (sparsity). In memory sessions the stressor was hard to tell apart from ordinary processes such as the browser (signal dilution). The session label described the *workload*, not whether a given process was actually slowed down, so the model learned to recognise programs rather than bottlenecks (`docs/research-notes/researchSummary.txt`, phase 4).
+- **What it led to.** Approach 3 kept the snapshot collector, extended its probes, and derived the per-process target from measured scheduling stall (`avg_stall_ns`) instead of the session label (`docs/research-notes/research_v2.txt`). That collector now lives in `src/collection/`.

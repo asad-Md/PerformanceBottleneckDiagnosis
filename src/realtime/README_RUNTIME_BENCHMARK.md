@@ -2,7 +2,7 @@
 
 This benchmark measures the `Predictor` loop with the v7.2 SHAP-reduced classifier and matching attribution MLP. It does not load eBPF programs or start workloads; it uses the predictor's map snapshot/reset behavior and polling schedule. Run it manually on the Linux host where the realtime collector's pinned maps and model artifacts are available.
 
-Results are written to `src/realtime/runtime_benchmark_results/` by default. Run the analysis notebook with `src/realtime/` as its working directory so its default `runtime_benchmark_results/` path resolves to that folder.
+Results are written to `evaluations/runtime_benchmark/` by default. The analysis notebook (`notebooks/realtime/realtime_performance_analysis.ipynb`) reads that folder from any working directory inside the repository.
 
 ## What the measurements mean
 
@@ -31,7 +31,7 @@ command -v stress-ng
 test -r /proc/stat && test -r /proc/meminfo
 ```
 
-The benchmark also requires PyTorch, the `baseline_original_best.pt` checkpoint, the v2 notebook-generated attribution feature/target column JSON files, and the matching `feature_scaler.pkl` saved by `bottleneck_attrition_analysis_v2.ipynb`. The checkpoint and column files default to `src/attributionAnalysis/pipeline_comparison_artifacts/`; the scaler is expected at the same location. The notebook trains the attribution MLP on the same ordered 20 inputs as the SHAP-reduced classifier. The classifier, feature-list, and threshold defaults are `src/realtime/champion_model_v7_shap.pkl`, `feature_cols_v7_shap.json`, and `label_thresholds_v7_shap.json`. The default collector object is `src/realtime/realtime_monitor.bpf.o`. See [README.md](./README.md) for the BPF object and pinner build/setup steps. Missing or incompatible artifacts stop the benchmark with an explicit error rather than silently skipping either model.
+The benchmark also requires PyTorch, the `baseline_original_best.pt` checkpoint, the v2 notebook-generated attribution feature/target column JSON files, and the matching `feature_scaler.pkl` saved by `bottleneck_attrition_analysis_v2.ipynb`. All model files are resolved through `models/registry.json` (live versions: `models/severity_classifier/v7_shap/` and `models/attribution_mlp/v7_shap/`). The notebook trains the attribution MLP on the same ordered 20 inputs as the SHAP-reduced classifier. The default collector object is `src/realtime/realtime_monitor.bpf.o`. See [README.md](./README.md) for the BPF object and pinner build/setup steps. Missing or incompatible artifacts stop the benchmark with an explicit error rather than silently skipping either model.
 
 The reduced realtime pinner and pinned maps need their normal setup and privileges. Start `realtime_pinner` with the matching `realtime_monitor.bpf.o` before diagnosis benchmarking; the benchmark runner itself does not call the pinner. It intentionally skips the predictor's normal shutdown unpin operation so a benchmark exit does not remove pins needed by another process. The predictor deletes captured entries after each snapshot; do not manually clear maps while the benchmark is running. Use the established pinner/session lifecycle for a fresh capture where needed.
 
@@ -93,7 +93,7 @@ sudo -E "$(command -v python)" -m src.realtime.runtime_benchmark run \
   --workload-type cpu --intensity medium --workload-workers 2 \
   --workload-duration-s 330 --workload-command "$WORKLOAD_COMMAND" \
   --interval-s 5 --warmup-s 30 --duration-s 300 \
-  > "src/realtime/runtime_benchmark_results/${RUN_ID}.log" 2>&1 &
+  > "evaluations/runtime_benchmark/${RUN_ID}.log" 2>&1 &
 MONITOR_PID=$!
 
 python -m src.realtime.runtime_benchmark sample-resources \
@@ -121,9 +121,9 @@ After collecting real runs:
 ```bash
 cd /path/to/PerformanceBottleneckDiagnosis
 python -m src.realtime.summarize_runtime_benchmark \
-  --results-dir src/realtime/runtime_benchmark_results
+  --results-dir evaluations/runtime_benchmark
 python -m src.realtime.plot_runtime_benchmark \
-  --results-dir src/realtime/runtime_benchmark_results
+  --results-dir evaluations/runtime_benchmark
 ```
 
 Artifacts:
@@ -218,7 +218,7 @@ source venv/bin/activate
 # Ask for sudo authentication now, while this command is in the foreground.
 sudo -v
 
-mkdir -p src/realtime/runtime_benchmark_results
+mkdir -p evaluations/runtime_benchmark
 
 RUN_ID=cpu-monitored-r1
 PAIR_ID=cpu-pilot-r1
@@ -235,7 +235,7 @@ sudo -E sh -c 'echo $$ > "$1"; shift; exec "$@"' sh "$PID_FILE" \
   --workload-type cpu --intensity 2-workers --workload-workers 2 \
   --workload-duration-s 180 --workload-command "$WORKLOAD_COMMAND" \
   --interval-s 5 --warmup-s 20 --duration-s 160 \
-  > "src/realtime/runtime_benchmark_results/${RUN_ID}.log" 2>&1 &
+  > "evaluations/runtime_benchmark/${RUN_ID}.log" 2>&1 &
 
 # Wait until the diagnosis process has written its process ID.
 while [ ! -s "$PID_FILE" ]; do sleep 0.2; done
@@ -265,13 +265,13 @@ cd /home/asad/Code/FYP/PerformanceBottleneckDiagnosis
 source venv/bin/activate
 
 python -m src.realtime.summarize_runtime_benchmark \
-  --results-dir src/realtime/runtime_benchmark_results
+  --results-dir evaluations/runtime_benchmark
 
 python -m src.realtime.plot_runtime_benchmark \
-  --results-dir src/realtime/runtime_benchmark_results
+  --results-dir evaluations/runtime_benchmark
 ```
 
-Your CSVs and report will be under `src/realtime/runtime_benchmark_results/`. Open `realtime_performance_analysis.ipynb` and run it with `src/realtime` as its working directory.
+Your CSVs and report will be under `evaluations/runtime_benchmark/`. Open `realtime_performance_analysis.ipynb` and run it with `src/realtime` as its working directory.
 
 This compares **one CPU workload** in two conditions. To keep this short, skip additional workload types for now. A limitation: this single matched pair is useful for checking that collection and analysis work, but not for claiming repeatable overhead measurements.
 
