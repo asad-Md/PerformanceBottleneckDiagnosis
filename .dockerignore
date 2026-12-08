@@ -1,0 +1,21 @@
+.git
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+**/node_modules
+**/dist
+**/.vite
+*.log
+# Only the files the image needs; everything else stays out of the build context.
+archive
+docs
+data
+notebooks
+evaluations
+src/collection
+src/training
+src/realtime/*.o
+src/realtime/realtime_pinner
+src/realtime/*.md
+deployment/*.tar

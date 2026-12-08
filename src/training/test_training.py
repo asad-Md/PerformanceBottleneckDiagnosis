@@ -71,7 +71,8 @@ class TrainingPipelineTests(unittest.TestCase):
         self.assertEqual(sorted(metrics["data"]["hosts"]), ["hostA", "laptop"])
         reg = registry.load(self.root)["tasks"]["severity_classifier"]
         self.assertEqual(reg["versions"]["v_test"]["status"], "candidate")
-        self.assertEqual(reg["live"], "v7_shap")
+        original_live = json.loads((REPO_ROOT / "models" / "registry.json").read_text())["tasks"]["severity_classifier"]["live"]
+        self.assertEqual(reg["live"], original_live)
 
     def test_refuses_to_overwrite_existing_version(self) -> None:
         train.run(self.config, "v_test", self.root)
@@ -82,11 +83,12 @@ class TrainingPipelineTests(unittest.TestCase):
 
     def test_promote_switches_live_and_archives_previous(self) -> None:
         train.run(self.config, "v_test", self.root)
+        original_live = registry.load(self.root)["tasks"]["severity_classifier"]["live"]
         previous = registry.promote("severity_classifier", "v_test", self.root)
         reg = registry.load(self.root)["tasks"]["severity_classifier"]
-        self.assertEqual(previous, "v7_shap")
+        self.assertEqual(previous, original_live)
         self.assertEqual(reg["live"], "v_test")
-        self.assertEqual(reg["versions"]["v7_shap"]["status"], "archived")
+        self.assertEqual(reg["versions"][original_live]["status"], "archived")
 
 
 if __name__ == "__main__":

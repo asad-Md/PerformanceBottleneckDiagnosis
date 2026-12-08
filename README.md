@@ -18,12 +18,12 @@ stress-test sessions ──► src/collection ──► data/ ──► src/trai
 
 | | |
 |---|---|
-| Live severity model | `severity_classifier/v7_shap`: RF, 500 trees, 20 SHAP-selected features. Held-out F1 (high) 0.756, PR-AUC 0.830 ([metrics](evaluations/severity_classifier/v7_shap/champion_metrics.csv)) |
-| Live attribution model | `attribution_mlp/v7_shap`: MLP 20→64→24→16→6. Strong on CPU/Memory, weak recall on Cache, IO, Lock and ContextSwitch ([metrics](evaluations/attribution_mlp/v7_shap/mlp_attribution_results.csv)) |
+| Model lines | Two branches, because the final feature set waits for more varied training data: **33-feature** (`fixed`, `fixed-33`): `severity_classifier/v7` + `attribution_mlp/v7_full`. **20-feature** (`fixed-20`): `severity_classifier/v7_shap` + `attribution_mlp/v7_shap`. Both lines keep every model in `models/`; only the live versions in `models/registry.json` differ |
+| Severity metrics | v7 (33): F1 (high) 0.743, PR-AUC 0.831 ([metrics](evaluations/severity_classifier/v7/champion_metrics.csv)). v7_shap (20): F1 (high) 0.756, PR-AUC 0.830 ([metrics](evaluations/severity_classifier/v7_shap/champion_metrics.csv)) |
+| Attribution metrics | Both MLPs are strong on CPU and Memory and weak on Cache, IO, Lock and ContextSwitch ([v7_full](evaluations/attribution_mlp/v7_full/mlp_attribution_results.csv), [v7_shap](evaluations/attribution_mlp/v7_shap/mlp_attribution_results.csv)) |
+| Dashboard | `src/backend` (FastAPI) + `src/frontend`, packaged by `Dockerfile` / `deployment/`. Serves the 33-feature pair on both lines (see `backend` in `models/registry.json`) |
 | Realtime cost | ~106 ms per 5 s cycle on the test laptop ([benchmark](evaluations/runtime_benchmark/analysis/benchmark_report.md)) |
 | Training data | One laptop (Ryzen 7 7840HS, 16 GB), ~780k rows from stress-ng and ML workloads |
-
-> **Missing live artifact.** `models/attribution_mlp/v7_shap/feature_scaler.pkl` was never committed. Run `notebooks/attribution/bottleneck_attrition_analysis_v2.ipynb` (see [Realtime pipeline](#realtime-pipeline)) or copy the file into that folder before running the predictor.
 
 Known limitations and the plan for the next phase are in [docs/AUDIT.md](docs/AUDIT.md) and [docs/PIPELINE_PLAN.md](docs/PIPELINE_PLAN.md).
 
@@ -32,6 +32,7 @@ Known limitations and the plan for the next phase are in [docs/AUDIT.md](docs/AU
 ```
 src/
   realtime/      live inference: reduced eBPF collector, predictor, runtime benchmark (import as src.realtime)
+  backend/       FastAPI service behind the dashboard (live map reader + both models)
   frontend/      React/Vite dashboard
   collection/    training-data collector (perf_monitor.bpf.c, pinner, reader), stress scenarios, campaign runner
   training/      retraining pipeline: new versioned models + evaluations, model registry tools
@@ -45,6 +46,8 @@ data/
   raw/           new campaigns: <host_id>/<run_id>/manifest.json + sessions/*.csv
   labels/        session-label → cause mappings for the legacy data
 notebooks/       grouped by stage: severity_classifier/, attribution/, realtime/ (history/ and experiments/ inside)
+deployment/      prebuilt collector binaries + runbook for the Docker dashboard (image .tar is built, not committed)
+Dockerfile       dashboard image: frontend build + backend + the backend's model versions
 docs/            architecture diagrams, report drafts, research notes, audit
 archive/         earlier approaches that did not work out, kept as research evidence (see archive/README.md)
 ```
@@ -79,9 +82,9 @@ sudo ./realtime_pinner --obj ./realtime_monitor.bpf.o
 sudo -E "$(which python)" -m src.realtime.predictor
 ```
 
-The predictor loads the live versions named in `models/registry.json`. Set `REALTIME_SEVERITY_VERSION=v7` (or any other registered version) to try a different model without editing code. Full details: [src/realtime/README.md](src/realtime/README.md). Runtime benchmark: [src/realtime/README_RUNTIME_BENCHMARK.md](src/realtime/README_RUNTIME_BENCHMARK.md).
+The predictor loads the live versions named in `models/registry.json` (33-feature pair on `fixed`/`fixed-33`, 20-feature pair on `fixed-20`). Set `REALTIME_SEVERITY_VERSION` / `REALTIME_ATTRIBUTION_VERSION` to any registered version to switch without editing code. Full details: [src/realtime/README.md](src/realtime/README.md). Runtime benchmark: [src/realtime/README_RUNTIME_BENCHMARK.md](src/realtime/README_RUNTIME_BENCHMARK.md).
 
-To recreate the missing attribution scaler, run `notebooks/attribution/bottleneck_attrition_analysis_v2.ipynb`. It finds the repository root on its own and writes straight into `models/` and `evaluations/` (it overwrites the v7_shap MLP files with a fresh training run, so commit or compare the result deliberately).
+Dashboard (Docker): see [src/backend/README.md](src/backend/README.md) and [deployment/README.md](deployment/README.md).
 
 ## Collecting new data
 
@@ -106,6 +109,8 @@ Training refuses to overwrite an existing version. It evaluates with session-gro
 
 ## Branches
 
-- `main`: this layout and the v7.2 realtime pipeline.
-- `dockerbuild`: newest work (Oct 2026). Adds a FastAPI backend, the Docker image and the dashboard deployment bundle. Not merged yet. Its backend still serves the full 33-feature v7 model. See [docs/AUDIT.md](docs/AUDIT.md#branches) for merge notes.
-- `mlpbenchmark`, `feature/live-ebpf-dashboard`, `phase2a-imbalance-labels`, `phase3-ordinal-classification` and `phase4-optimization` are fully merged into `main` or `dockerbuild` and hold no unique commits.
+- `fixed`: candidate for `main`. The reorganized layout with `dockerbuild` (dashboard, backend, Docker) merged in and every model version registered. Live pair: 33 features. Shared fixes go here first, then into both lines below.
+- `fixed-33`: the 33-feature line (currently identical to `fixed`).
+- `fixed-20`: the 20-feature line (`fixed` + live versions switched to v7_shap for the realtime pipeline).
+- `main`: the pre-reorganization state (Oct 14); merge `fixed` into it when ready.
+- `dockerbuild`, `mlpbenchmark`, `feature/live-ebpf-dashboard`, `phase2a-imbalance-labels`, `phase3-ordinal-classification` and `phase4-optimization` are fully contained in `fixed` and hold no unique commits.
